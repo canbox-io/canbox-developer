@@ -8,6 +8,13 @@
     "logo": "logo.png",
     "license": "Apache-2.0",
     "author": "canbox-io",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/canbox-io/canbox-developer.git"
+    },
+    "bugs": {
+        "url": "https://github.com/canbox-io/canbox-developer/issues"
+    },
     "scripts": {
         "dev": "vite --host 0.0.0.0 --port 5102",
         "build": "vite build",
