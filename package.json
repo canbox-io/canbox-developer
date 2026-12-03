@@ -37,6 +37,7 @@
         "files": [
             "main.js",
             "preload.js",
+            "lib/**/*",
             "scripts/**/*",
             "assets/**/*",
             "build/**/*",
