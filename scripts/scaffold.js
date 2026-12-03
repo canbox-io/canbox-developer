@@ -16,6 +16,7 @@
  *   4. 全局禁止选中与复制（输入控件除外）
  *   5. 设置界面中的快捷键条目
  *   6. 中英双语（设置中切换，canbox store 持久化）
+ *   7. Windows 任务栏固定可靠性（lib/taskbar.js 模板原样拷贝）
  *
  * 设置在创建时可选择三种打开方式：
  *   view    切换界面（同一窗口内的独立界面）
@@ -24,6 +25,9 @@
  */
 
 'use strict';
+
+const fs = require('fs');
+const path = require('path');
 
 const VUE_ROUTER_VERSION = '^4.4.5';
 const VUE_VERSION = '^3.4.21';
@@ -117,6 +121,14 @@ function isValidAppName(name) {
     return typeof name === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name);
 }
 
+/**
+ * 基础能力⑦：Windows 任务栏固定模块。
+ * 与各 APP 的 lib/taskbar.js 完全一致，直接从模板文件原样拷贝（避免转义与二次维护）。
+ */
+function taskbarModuleTemplate() {
+    return fs.readFileSync(path.join(__dirname, 'templates', 'taskbar.js'), 'utf-8');
+}
+
 /** 主进程入口模板（各技术栈共用；window 模式追加独立设置窗口） */
 function mainJsTemplate(withSettingsWindow) {
     return `/**
@@ -129,6 +141,13 @@ function mainJsTemplate(withSettingsWindow) {
 const { app, BrowserWindow, Menu, screen, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const taskbar = require('./lib/taskbar');
+
+// 基础能力⑦：在窗口创建前设置 AppUserModelID，保证任务栏分组与固定项能关联到本 APP。
+// 该 API 仅 Windows 有效，非 Windows 平台显式跳过。
+if (process.platform === 'win32') {
+    app.setAppUserModelId(taskbar.appUserModelId());
+}
 
 const APP_ID = '${TOKEN_NAME}';
 
@@ -350,6 +369,8 @@ ipcMain.handle('app.zoom.get', (event) => event.sender.getZoomFactor());
 
 app.whenReady().then(() => {
     createWindow();
+    // 基础能力⑦：确保任务栏固定项与进程 AppUserModelID 关联（Windows）
+    taskbar.ensure();
     app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
@@ -1248,6 +1269,7 @@ function readmeTemplate(templateId, settingsMode) {
         '- 「设置」界面中的快捷键条目',
         '- 中英双语：设置中切换语言，canbox store 持久化，重启后保持',
         `- 设置打开方式：${SETTINGS_MODE_LABELS[settingsMode]}`,
+        '- Windows 任务栏固定：`lib/taskbar.js` 让固定项图标与启动目标都指向本 APP',
         '',
         '## 图标',
         '',
@@ -1312,6 +1334,7 @@ function buildVueFiles(options) {
     const files = {
         'package.json': JSON.stringify(buildPackageJson(options), null, 4) + '\n',
         'main.js': mainJsTemplate(mode === 'window'),
+        'lib/taskbar.js': taskbarModuleTemplate(),
         'preload.js': preloadTemplate(mode === 'window'),
         'index.html': vueIndexHtml(ext),
         'vite.config.js': viteConfigTemplate(),
@@ -1342,6 +1365,7 @@ function buildVanillaFiles(options) {
     return {
         'package.json': JSON.stringify(buildPackageJson(options), null, 4) + '\n',
         'main.js': mainJsTemplate(mode === 'window'),
+        'lib/taskbar.js': taskbarModuleTemplate(),
         'preload.js': preloadTemplate(mode === 'window'),
         'index.html': vanillaIndexHtml(),
         'README.md': readmeTemplate(options.template, mode),

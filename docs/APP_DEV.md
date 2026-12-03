@@ -48,6 +48,7 @@ my-app/
 ├── package.json          # 必须，{ "name": "my-app", "main": "main.js" }
 ├── main.js               # 必须，Electron 主进程入口（自己 new BrowserWindow）
 ├── preload.js            # 需要 canbox API 时使用（contextBridge 暴露）
+├── lib/taskbar.js        # Windows 任务栏固定（图标/启动目标与 APP 对齐，scaffold 已内置）
 ├── index.html            # 渲染进程入口
 ├── logo.png              # 可选，APP 图标
 ├── .canbox-app           # Canbox 平台配置文件（JSON，声明 electron 版本等）
@@ -924,6 +925,7 @@ jobs:
         "files": [
             "main.js",
             "preload.js",
+            "lib/**/*",
             "build/**/*",
             "package.json",
             "logo.png"
